@@ -11,7 +11,20 @@ import {
 
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
-import { supabase } from "./lib/supabase";
+import Categories from "./pages/Categories";
+import Warehouses from "./pages/Warehouses";
+import StockManagement from "./pages/StockManagement";
+import InventoryReports from "./pages/InventoryReports";
+import AuditLog from "./pages/AuditLog";
+import Suppliers from "./pages/Suppliers";
+import PurchaseOrders from "./pages/PurchaseOrders";
+import PurchaseOrderDetails from "./pages/PurchaseOrderDetails";
+import GoodsReceiving from "./pages/GoodsReceiving";
+import RestockingAlerts from "./pages/RestockingAlerts";
+import SupplierReports from "./pages/SupplierReports";
+
+import { getPermissions } from "./utils/permissions";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./App.css";
 
 function App() {
@@ -38,6 +51,11 @@ function App() {
   // Restore existing login session
   useEffect(() => {
     async function restoreSession() {
+      if (!isSupabaseConfigured || !supabase) {
+        setCheckingSession(false);
+        return;
+      }
+
       const { data, error } = await supabase.auth.getSession();
 
       if (error || !data.session) {
@@ -45,13 +63,18 @@ function App() {
         return;
       }
 
-      const { data: userProfile, error: profileError } = await supabase
-        .from("profiles")
-        .select("full_name, role, active")
-        .eq("id", data.session.user.id)
-        .single();
+      const { data: userProfile, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select("full_name, role, active")
+          .eq("id", data.session.user.id)
+          .single();
 
-      if (profileError || !userProfile || !userProfile.active) {
+      if (
+        profileError ||
+        !userProfile ||
+        !userProfile.active
+      ) {
         await supabase.auth.signOut();
         setCheckingSession(false);
         return;
@@ -68,13 +91,22 @@ function App() {
   async function handleLogin(e) {
     e.preventDefault();
 
+    if (!isSupabaseConfigured || !supabase) {
+      showNotification(
+        "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in client/.env and restart the dev server.",
+        "error"
+      );
+      return;
+    }
+
     setLoading(true);
     showNotification("Signing you in...", "info");
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
+    const { data, error } =
+      await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
 
     if (error) {
       showNotification(error.message, "error");
@@ -82,18 +114,19 @@ function App() {
       return;
     }
 
-    const { data: userProfile, error: profileError } = await supabase
-      .from("profiles")
-      .select("full_name, role, active")
-      .eq("id", data.user.id)
-      .single();
+    const { data: userProfile, error: profileError } =
+      await supabase
+        .from("profiles")
+        .select("full_name, role, active")
+        .eq("id", data.user.id)
+        .single();
 
-    if (profileError) {
+    if (profileError || !userProfile) {
       await supabase.auth.signOut();
 
       showNotification(
         "Login successful, but profile could not be loaded: " +
-          profileError.message,
+          (profileError?.message || "Profile not found."),
         "error"
       );
 
@@ -114,18 +147,23 @@ function App() {
     }
 
     setProfile(userProfile);
-
     showNotification("Welcome back!", "success");
-
     setLoading(false);
 
-    // Navigate to dashboard after successful login
     navigate("/dashboard");
   }
 
   // Registration function
   async function handleRegister(e) {
     e.preventDefault();
+
+    if (!isSupabaseConfigured || !supabase) {
+      showNotification(
+        "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in client/.env and restart the dev server.",
+        "error"
+      );
+      return;
+    }
 
     setLoading(true);
     showNotification("Creating your account...", "info");
@@ -146,7 +184,6 @@ function App() {
       return;
     }
 
-    // Sign out if Supabase automatically creates a session
     if (data.session) {
       await supabase.auth.signOut();
     }
@@ -180,7 +217,6 @@ function App() {
     setMessage("");
 
     setLoading(false);
-
     navigate("/");
   }
 
@@ -203,58 +239,289 @@ function App() {
 
   // Authenticated user layout
   if (profile) {
-    return (
-      <div className="dashboard-page">
+    const permissions = getPermissions(profile.role);
 
-        <header className="dashboard-header">
+    return (
+      <div className="app-shell">
+        <aside className="app-sidebar">
+
           <div className="sidebar-brand">
             <div className="brand-icon">IM</div>
             <span>StockPilot</span>
           </div>
 
-          <nav className="dashboard-nav">
-            <Link to="/dashboard">Dashboard</Link>
-            <Link to="/products">Products</Link>
-          </nav>
+          <div className="sidebar-section">
+            <p className="sidebar-label">WORKSPACE</p>
 
-          <div className="user-info">
-            <span>
-              {profile.full_name || "User"} ({profile.role})
-            </span>
+            <nav className="sidebar-nav">
+
+              <Link to="/dashboard">
+                <span>▦</span>
+                Dashboard
+              </Link>
+
+              <Link to="/products">
+                <span>▣</span>
+                Products
+              </Link>
+
+              <Link to="/categories">
+                <span>▤</span>
+                Categories
+              </Link>
+
+              <Link to="/warehouses">
+                <span>🏭</span>
+                Warehouses
+              </Link>
+
+              <Link to="/stock">
+                <span>▥</span>
+                Stock Management
+              </Link>
+
+              <Link to="/inventory-reports">
+                <span>📊</span>
+                Inventory Reports
+              </Link>
+
+              {permissions.canViewAuditLog && (
+                <Link to="/audit-logs">
+                  <span>📋</span>
+                  Audit Log
+                </Link>
+              )}
+
+            </nav>
+
+            <p className="sidebar-label" style={{ marginTop: "24px" }}>
+              PURCHASING
+            </p>
+
+            <nav className="sidebar-nav">
+              {permissions.canViewSuppliers && (
+                <Link to="/suppliers">
+                  <span>🏢</span>
+                  Suppliers
+                </Link>
+              )}
+
+              {permissions.canViewPurchaseOrders && (
+                <Link to="/purchase-orders">
+                  <span>🧾</span>
+                  Purchase Orders
+                </Link>
+              )}
+
+              {permissions.canViewGoodsReceiving && (
+                <Link to="/goods-receiving">
+                  <span>📦</span>
+                  Goods Receiving
+                </Link>
+              )}
+
+              {permissions.canViewRestockingAlerts && (
+                <Link to="/restocking-alerts">
+                  <span>🔔</span>
+                  Restocking Alerts
+                </Link>
+              )}
+
+              {permissions.canViewSupplierReports && (
+                <Link to="/supplier-reports">
+                  <span>📈</span>
+                  Supplier Reports
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          <div className="sidebar-bottom">
+
+            <div className="sidebar-user">
+              <div className="user-avatar">
+                {(profile.full_name || "U")
+                  .charAt(0)
+                  .toUpperCase()}
+              </div>
+
+              <div>
+                <strong>
+                  {profile.full_name || "User"}
+                </strong>
+
+                <span>
+                  {profile.role}
+                </span>
+              </div>
+            </div>
 
             <button
-              className="primary-button"
+              className="logout-button"
               onClick={handleLogout}
               disabled={loading}
             >
               {loading ? "Please wait..." : "Logout"}
             </button>
+
           </div>
-        </header>
+        </aside>
 
-        {message && (
-          <div className={`notification ${messageType}`}>
-            {message}
+        <main className="app-main">
+
+          <header className="topbar">
+            <div>
+              <span className="topbar-label">
+                INVENTORY WORKSPACE
+              </span>
+
+              <h2>StockPilot</h2>
+            </div>
+
+            <div className="topbar-user">
+              <span className="user-status"></span>
+              {profile.full_name || "User"}
+            </div>
+          </header>
+
+          {message && (
+            <div className={`notification ${messageType}`}>
+              {message}
+            </div>
+          )}
+
+          <div className="content-area">
+
+            <Routes>
+
+              <Route
+                path="/dashboard"
+                element={<Dashboard />}
+              />
+
+              <Route
+                path="/products"
+                element={
+                  <Products permissions={permissions} />
+                }
+              />
+
+              <Route
+                path="/categories"
+                element={
+                  <Categories permissions={permissions} />
+                }
+              />
+
+              <Route
+                path="/warehouses"
+                element={
+                  <Warehouses permissions={permissions} />
+                }
+              />
+
+              <Route
+                path="/stock"
+                element={
+                  <StockManagement permissions={permissions} />
+                }
+              />
+
+              <Route
+                path="/inventory-reports"
+                element={
+                  <InventoryReports permissions={permissions} />
+                }
+              />
+
+              <Route
+                path="/audit-logs"
+                element={
+                  permissions.canViewAuditLog ? (
+                    <AuditLog />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/suppliers"
+                element={
+                  permissions.canViewSuppliers ? (
+                    <Suppliers permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/purchase-orders"
+                element={
+                  permissions.canViewPurchaseOrders ? (
+                    <PurchaseOrders permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/purchase-orders/:id"
+                element={
+                  permissions.canViewPurchaseOrders ? (
+                    <PurchaseOrderDetails permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/goods-receiving"
+                element={
+                  permissions.canViewGoodsReceiving ? (
+                    <GoodsReceiving permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/restocking-alerts"
+                element={
+                  permissions.canViewRestockingAlerts ? (
+                    <RestockingAlerts permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/supplier-reports"
+                element={
+                  permissions.canViewSupplierReports ? (
+                    <SupplierReports permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="*"
+                element={
+                  <Navigate to="/dashboard" replace />
+                }
+              />
+
+            </Routes>
+
           </div>
-        )}
-
-        <Routes>
-          <Route
-            path="/dashboard"
-            element={<Dashboard />}
-          />
-
-          <Route
-            path="/products"
-            element={<Products />}
-          />
-
-          <Route
-            path="*"
-            element={<Navigate to="/dashboard" replace />}
-          />
-        </Routes>
-
+        </main>
       </div>
     );
   }
@@ -265,12 +532,14 @@ function App() {
       <section className="auth-layout">
 
         <aside className="auth-sidebar">
+
           <div className="sidebar-brand">
             <div className="brand-icon">IM</div>
             <span>StockPilot</span>
           </div>
 
           <div className="sidebar-content">
+
             <p className="eyebrow">
               SMART INVENTORY MANAGEMENT
             </p>
@@ -285,6 +554,7 @@ function App() {
             </p>
 
             <div className="feature-list">
+
               <div className="feature-item">
                 <span className="feature-check">✓</span>
                 <span>Centralized product management</span>
@@ -299,12 +569,14 @@ function App() {
                 <span className="feature-check">✓</span>
                 <span>Role-based user access</span>
               </div>
+
             </div>
           </div>
 
           <div className="sidebar-footer">
             © 2026 StockPilot. All rights reserved.
           </div>
+
         </aside>
 
         <section className="auth-main">
@@ -316,8 +588,11 @@ function App() {
             </div>
 
             <div className="form-heading">
+
               <p className="eyebrow">
-                {mode === "login" ? "WELCOME BACK" : "GET STARTED"}
+                {mode === "login"
+                  ? "WELCOME BACK"
+                  : "GET STARTED"}
               </p>
 
               <h2>
@@ -331,9 +606,21 @@ function App() {
                   ? "Enter your details to access your workspace."
                   : "Fill in your details to join the workspace."}
               </p>
+
             </div>
 
+            {!isSupabaseConfigured && (
+              <div className="notification error" role="alert" style={{ marginBottom: "18px" }}>
+                <strong>Supabase not configured:</strong> Create{" "}
+                <code>client/.env</code> with{" "}
+                <code>VITE_SUPABASE_URL</code> and{" "}
+                <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (see{" "}
+                <code>client/.env.example</code>) and restart Vite.
+              </div>
+            )}
+
             <div className="auth-tabs">
+
               <button
                 type="button"
                 className={mode === "login" ? "active" : ""}
@@ -349,21 +636,31 @@ function App() {
               >
                 Register
               </button>
+
             </div>
 
             <form
-              onSubmit={mode === "login" ? handleLogin : handleRegister}
+              onSubmit={
+                mode === "login"
+                  ? handleLogin
+                  : handleRegister
+              }
             >
+
               {mode === "register" && (
                 <div className="form-group">
-                  <label htmlFor="fullName">Full Name</label>
+                  <label htmlFor="fullName">
+                    Full Name
+                  </label>
 
                   <input
                     id="fullName"
                     type="text"
                     placeholder="Enter your full name"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) =>
+                      setFullName(e.target.value)
+                    }
                     required
                     autoComplete="name"
                   />
@@ -371,29 +668,40 @@ function App() {
               )}
 
               <div className="form-group">
-                <label htmlFor="email">Email Address</label>
+                <label htmlFor="email">
+                  Email Address
+                </label>
 
                 <input
                   id="email"
                   type="email"
                   placeholder="you@example.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) =>
+                    setEmail(e.target.value)
+                  }
                   required
                   autoComplete="email"
                 />
               </div>
 
               <div className="form-group">
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">
+                  Password
+                </label>
 
                 <div className="password-wrapper">
+
                   <input
                     id="password"
-                    type={showPassword ? "text" : "password"}
+                    type={
+                      showPassword ? "text" : "password"
+                    }
                     placeholder="Enter your password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) =>
+                      setPassword(e.target.value)
+                    }
                     required
                     minLength={6}
                     autoComplete={
@@ -406,10 +714,13 @@ function App() {
                   <button
                     type="button"
                     className="password-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
+                    onClick={() =>
+                      setShowPassword(!showPassword)
+                    }
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
+
                 </div>
 
                 {mode === "register" && (
@@ -417,6 +728,7 @@ function App() {
                     Password must contain at least 6 characters.
                   </small>
                 )}
+
               </div>
 
               <button
@@ -432,6 +744,7 @@ function App() {
 
                 {!loading && <span>→</span>}
               </button>
+
             </form>
 
             {message && (
@@ -452,11 +765,15 @@ function App() {
                 type="button"
                 onClick={() =>
                   switchMode(
-                    mode === "login" ? "register" : "login"
+                    mode === "login"
+                      ? "register"
+                      : "login"
                   )
                 }
               >
-                {mode === "login" ? "Create one" : "Sign in"}
+                {mode === "login"
+                  ? "Create one"
+                  : "Sign in"}
               </button>
             </p>
 
@@ -467,10 +784,10 @@ function App() {
 
           </div>
         </section>
+
       </section>
     </main>
   );
 }
 
 export default App;
-
