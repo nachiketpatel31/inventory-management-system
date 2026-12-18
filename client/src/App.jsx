@@ -24,7 +24,7 @@ import RestockingAlerts from "./pages/RestockingAlerts";
 import SupplierReports from "./pages/SupplierReports";
 
 import { getPermissions } from "./utils/permissions";
-import { supabase } from "./lib/supabase";
+import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import "./App.css";
 
 function App() {
@@ -51,6 +51,11 @@ function App() {
   // Restore existing login session
   useEffect(() => {
     async function restoreSession() {
+      if (!isSupabaseConfigured || !supabase) {
+        setCheckingSession(false);
+        return;
+      }
+
       const { data, error } = await supabase.auth.getSession();
 
       if (error || !data.session) {
@@ -85,6 +90,14 @@ function App() {
   // Login function
   async function handleLogin(e) {
     e.preventDefault();
+
+    if (!isSupabaseConfigured || !supabase) {
+      showNotification(
+        "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in client/.env and restart the dev server.",
+        "error"
+      );
+      return;
+    }
 
     setLoading(true);
     showNotification("Signing you in...", "info");
@@ -143,6 +156,14 @@ function App() {
   // Registration function
   async function handleRegister(e) {
     e.preventDefault();
+
+    if (!isSupabaseConfigured || !supabase) {
+      showNotification(
+        "Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in client/.env and restart the dev server.",
+        "error"
+      );
+      return;
+    }
 
     setLoading(true);
     showNotification("Creating your account...", "info");
@@ -587,6 +608,16 @@ function App() {
               </p>
 
             </div>
+
+            {!isSupabaseConfigured && (
+              <div className="notification error" role="alert" style={{ marginBottom: "18px" }}>
+                <strong>Supabase not configured:</strong> Create{" "}
+                <code>client/.env</code> with{" "}
+                <code>VITE_SUPABASE_URL</code> and{" "}
+                <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (see{" "}
+                <code>client/.env.example</code>) and restart Vite.
+              </div>
+            )}
 
             <div className="auth-tabs">
 
