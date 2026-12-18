@@ -16,38 +16,16 @@ import Warehouses from "./pages/Warehouses";
 import StockManagement from "./pages/StockManagement";
 import InventoryReports from "./pages/InventoryReports";
 import AuditLog from "./pages/AuditLog";
+import Suppliers from "./pages/Suppliers";
+import PurchaseOrders from "./pages/PurchaseOrders";
+import PurchaseOrderDetails from "./pages/PurchaseOrderDetails";
+import GoodsReceiving from "./pages/GoodsReceiving";
+import RestockingAlerts from "./pages/RestockingAlerts";
+import SupplierReports from "./pages/SupplierReports";
 
+import { getPermissions } from "./utils/permissions";
 import { supabase } from "./lib/supabase";
 import "./App.css";
-
-// Role-based permission definitions
-function getPermissions(role) {
-  return {
-    canManageUsers: role === "admin",
-
-    canManageProducts:
-      role === "admin" || role === "manager",
-
-    canManageCategories:
-      role === "admin" || role === "manager",
-
-    canManageWarehouses:
-      role === "admin" || role === "manager",
-
-    canRecordStockMovements:
-      role === "admin" ||
-      role === "manager" ||
-      role === "warehouse",
-
-    canAdjustStock:
-      role === "admin" || role === "manager",
-
-    canViewInventoryReports: true,
-
-    canViewAuditLog:
-      role === "admin" || role === "manager",
-  };
-}
 
 function App() {
   const navigate = useNavigate();
@@ -294,6 +272,47 @@ function App() {
               )}
 
             </nav>
+
+            <p className="sidebar-label" style={{ marginTop: "24px" }}>
+              PURCHASING
+            </p>
+
+            <nav className="sidebar-nav">
+              {permissions.canViewSuppliers && (
+                <Link to="/suppliers">
+                  <span>🏢</span>
+                  Suppliers
+                </Link>
+              )}
+
+              {permissions.canViewPurchaseOrders && (
+                <Link to="/purchase-orders">
+                  <span>🧾</span>
+                  Purchase Orders
+                </Link>
+              )}
+
+              {permissions.canViewGoodsReceiving && (
+                <Link to="/goods-receiving">
+                  <span>📦</span>
+                  Goods Receiving
+                </Link>
+              )}
+
+              {permissions.canViewRestockingAlerts && (
+                <Link to="/restocking-alerts">
+                  <span>🔔</span>
+                  Restocking Alerts
+                </Link>
+              )}
+
+              {permissions.canViewSupplierReports && (
+                <Link to="/supplier-reports">
+                  <span>📈</span>
+                  Supplier Reports
+                </Link>
+              )}
+            </nav>
           </div>
 
           <div className="sidebar-bottom">
@@ -399,6 +418,72 @@ function App() {
                 element={
                   permissions.canViewAuditLog ? (
                     <AuditLog />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/suppliers"
+                element={
+                  permissions.canViewSuppliers ? (
+                    <Suppliers permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/purchase-orders"
+                element={
+                  permissions.canViewPurchaseOrders ? (
+                    <PurchaseOrders permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/purchase-orders/:id"
+                element={
+                  permissions.canViewPurchaseOrders ? (
+                    <PurchaseOrderDetails permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/goods-receiving"
+                element={
+                  permissions.canViewGoodsReceiving ? (
+                    <GoodsReceiving permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/restocking-alerts"
+                element={
+                  permissions.canViewRestockingAlerts ? (
+                    <RestockingAlerts permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/supplier-reports"
+                element={
+                  permissions.canViewSupplierReports ? (
+                    <SupplierReports permissions={permissions} />
                   ) : (
                     <Navigate to="/dashboard" replace />
                   )
