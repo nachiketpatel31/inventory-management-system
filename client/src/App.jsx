@@ -22,6 +22,12 @@ import PurchaseOrderDetails from "./pages/PurchaseOrderDetails";
 import GoodsReceiving from "./pages/GoodsReceiving";
 import RestockingAlerts from "./pages/RestockingAlerts";
 import SupplierReports from "./pages/SupplierReports";
+import Customers from "./pages/Customers";
+import SalesOrders from "./pages/SalesOrders";
+import SalesOrderDetails from "./pages/SalesOrderDetails";
+import Payments from "./pages/Payments";
+import Invoices from "./pages/Invoices";
+import SalesReports from "./pages/SalesReports";
 
 import { getPermissions } from "./utils/permissions";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
@@ -334,6 +340,47 @@ function App() {
                 </Link>
               )}
             </nav>
+
+            <p className="sidebar-label" style={{ marginTop: "24px" }}>
+              SALES
+            </p>
+
+            <nav className="sidebar-nav">
+              {permissions.canViewCustomers && (
+                <Link to="/customers">
+                  <span>👥</span>
+                  Customer Management
+                </Link>
+              )}
+
+              {permissions.canViewSalesOrders && (
+                <Link to="/sales-orders">
+                  <span>🛒</span>
+                  Sales Orders
+                </Link>
+              )}
+
+              {permissions.canViewPayments && (
+                <Link to="/payments">
+                  <span>💳</span>
+                  Payment Management
+                </Link>
+              )}
+
+              {permissions.canViewInvoices && (
+                <Link to="/invoices">
+                  <span>🧾</span>
+                  Invoice Management
+                </Link>
+              )}
+
+              {permissions.canViewSalesReports && (
+                <Link to="/sales-reports">
+                  <span>📉</span>
+                  Sales Reports
+                </Link>
+              )}
+            </nav>
           </div>
 
           <div className="sidebar-bottom">
@@ -505,6 +552,72 @@ function App() {
                 element={
                   permissions.canViewSupplierReports ? (
                     <SupplierReports permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/customers"
+                element={
+                  permissions.canViewCustomers ? (
+                    <Customers permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/sales-orders"
+                element={
+                  permissions.canViewSalesOrders ? (
+                    <SalesOrders permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/sales-orders/:id"
+                element={
+                  permissions.canViewSalesOrders ? (
+                    <SalesOrderDetails permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/payments"
+                element={
+                  permissions.canViewPayments ? (
+                    <Payments permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/invoices"
+                element={
+                  permissions.canViewInvoices ? (
+                    <Invoices permissions={permissions} />
+                  ) : (
+                    <Navigate to="/dashboard" replace />
+                  )
+                }
+              />
+
+              <Route
+                path="/sales-reports"
+                element={
+                  permissions.canViewSalesReports ? (
+                    <SalesReports permissions={permissions} />
                   ) : (
                     <Navigate to="/dashboard" replace />
                   )
